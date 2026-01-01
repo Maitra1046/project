@@ -1,19 +1,126 @@
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-// Using brand photo from photos folder for hero section
-import heroImage from '../../../photos/420147818_1474157560108988_2637396117499757950_n.jpg';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+
+// Hero images from Collections folders
+const heroImages = [
+  '/Collection/C1/1/1.jpg',
+  '/Collection/C2/2/4.jpg',
+  '/Collection/C2/4/1.jpg',
+  '/Collection/C3/1/1.jpg',
+  '/Collection/C1/4/1.jpg',
+];
 
 export const HeroSection = () => {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Preload all hero images for smooth transitions
+  useEffect(() => {
+    heroImages.forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+  }, []);
+
+  // Function to start the auto-advance
+  const startAutoAdvance = () => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+    }
+    intervalRef.current = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % heroImages.length);
+    }, 5000);
+  };
+
+  // Auto-advance slider with proper cleanup
+  useEffect(() => {
+    startAutoAdvance();
+    
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    };
+  }, []); // Empty dependency array to run once
+
+  const goToNext = () => {
+    setCurrentIndex((prev) => (prev + 1) % heroImages.length);
+    startAutoAdvance(); // Restart auto-advance after manual interaction
+  };
+
+  const goToPrevious = () => {
+    setCurrentIndex((prev) => (prev - 1 + heroImages.length) % heroImages.length);
+    startAutoAdvance(); // Restart auto-advance after manual interaction
+  };
+
+  const goToSlide = (index: number) => {
+    setCurrentIndex(index);
+    startAutoAdvance(); // Restart auto-advance after manual interaction
+  };
+
   return (
     <section className="relative h-[70vh] sm:h-[80vh] lg:h-[85vh] min-h-[500px] sm:min-h-[600px] max-h-[900px] overflow-hidden">
-      {/* Background Image */}
+      {/* Background Image Slider */}
       <div className="absolute inset-0">
-        <img
-          src={heroImage}
-          alt="BEENAS Spring Summer Collection - Elegant woman in flowing dress"
-          className="w-full h-full object-cover object-center"
-        />
+        {heroImages.map((image, index) => (
+          <motion.div
+            key={index}
+            initial={false}
+            animate={{ 
+              opacity: index === currentIndex ? 1 : 0,
+              scale: index === currentIndex ? 1 : 1.05
+            }}
+            transition={{ 
+              duration: 1.2, 
+              ease: [0.16, 1, 0.3, 1],
+              opacity: { duration: 1 }
+            }}
+            className="absolute inset-0"
+          >
+            <img
+              src={image}
+              alt={`BEENAS Spring Summer Collection - Hero image ${index + 1}`}
+              className="w-full h-full object-cover object-center"
+              loading={index === 0 ? "eager" : "lazy"}
+            />
+          </motion.div>
+        ))}
+        
         <div className="absolute inset-0 bg-gradient-to-r from-background/70 via-background/40 to-transparent sm:from-background/60 sm:via-background/30" />
+        
+        {/* Slider Controls */}
+        <button
+          onClick={goToPrevious}
+          className="absolute left-4 sm:left-6 top-1/2 -translate-y-1/2 p-2 sm:p-3 bg-white/80 hover:bg-white text-foreground rounded-full shadow-md transition-all duration-300 hover:scale-110 z-10"
+          aria-label="Previous image"
+        >
+          <ChevronLeft size={24} className="sm:w-6 sm:h-6" />
+        </button>
+        <button
+          onClick={goToNext}
+          className="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 p-2 sm:p-3 bg-white/80 hover:bg-white text-foreground rounded-full shadow-md transition-all duration-300 hover:scale-110 z-10"
+          aria-label="Next image"
+        >
+          <ChevronRight size={24} className="sm:w-6 sm:h-6" />
+        </button>
+
+        {/* Dots Indicator */}
+        <div className="absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+          {heroImages.map((_, index) => (
+            <button
+              key={index}
+              onClick={() => goToSlide(index)}
+              className={`h-2 rounded-full transition-all duration-300 ${
+                index === currentIndex
+                  ? 'w-8 bg-foreground'
+                  : 'w-2 bg-foreground/40 hover:bg-foreground/60'
+              }`}
+              aria-label={`Go to slide ${index + 1}`}
+            />
+          ))}
+        </div>
       </div>
 
       {/* Content */}
@@ -71,14 +178,14 @@ export const HeroSection = () => {
         </div>
       </div>
 
-      {/* Scroll Indicator */}
+      {/* Scroll Indicator - Moved to side to avoid overlap with dots */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.6, delay: 1.2 }}
-        className="absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 hidden sm:block"
+        className="absolute bottom-8 right-6 sm:right-8 hidden sm:block z-10"
       >
-        <div className="w-px h-8 sm:h-12 bg-gradient-to-b from-foreground/60 to-transparent" />
+        <div className="w-px h-12 bg-gradient-to-b from-foreground/60 to-transparent" />
       </motion.div>
     </section>
   );

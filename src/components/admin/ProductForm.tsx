@@ -272,45 +272,38 @@ export const ProductForm = ({ product, collections, onSave, onCancel }: ProductF
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Form submitted');
+    
+    let productData = { ...formData };
+    if (!productData.collection || !productData.collection.trim()) {
+      productData.collection = collections && collections.length > 0 ? collections[0].id : 'uncategorized';
+      setFormData(productData);
+    }
     
     const isValid = validateForm();
-    console.log('Validation result:', isValid);
-    console.log('Form data:', formData);
-    console.log('Errors:', errors);
     
     if (!isValid) {
-      console.error('Form validation failed');
-      setTimeout(() => {
-        const currentErrors = errors;
-        const errorFields = Object.keys(currentErrors);
-        if (errorFields.length > 0) {
-          const errorMessages = errorFields.map(field => {
-            const fieldName = field.charAt(0).toUpperCase() + field.slice(1).replace(/([A-Z])/g, ' $1');
-            return `${fieldName}: ${currentErrors[field]}`;
-          }).join(', ');
-          toast({
-            title: 'Validation Error',
-            description: `Please fix: ${errorMessages}`,
-            variant: 'destructive',
-          });
-        } else {
-          toast({
-            title: 'Validation Error',
-            description: 'Please fix the errors in the form before submitting.',
-            variant: 'destructive',
-          });
-        }
-      }, 0);
+      const errorFields = Object.keys(errors);
+      if (errorFields.length > 0) {
+        const errorMessages = errorFields.map(field => {
+          const fieldName = field.charAt(0).toUpperCase() + field.slice(1).replace(/([A-Z])/g, ' $1');
+          return `${fieldName}: ${errors[field]}`;
+        }).join(', ');
+        toast({
+          title: 'Validation Error',
+          description: `Please fix: ${errorMessages}`,
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Validation Error',
+          description: 'Please fix the errors in the form before submitting.',
+          variant: 'destructive',
+        });
+      }
       return;
     }
 
     try {
-      const productData = { ...formData };
-      if (!productData.collection || !productData.collection.trim()) {
-        productData.collection = collections && collections.length > 0 ? collections[0].id : 'uncategorized';
-        console.log('Auto-assigned collection:', productData.collection);
-      }
       
       const defaultImages = productData.colorVariants?.[0]?.images || [];
       console.log('Creating product with data:', { 

@@ -7,6 +7,7 @@ import { ProductCard } from '@/components/product/ProductCard';
 import { ProductOptionsModal } from '@/components/product/ProductOptionsModal';
 import { ProductSlideshow } from '@/components/product/ProductSlideshow';
 import { ProductService } from '@/services/productService';
+import { productStore } from '@/store/productStore';
 import { Product, CATEGORIES } from '@/types/product';
 import { cn } from '@/lib/utils';
 import { fadeInUp, scaleIn } from '@/lib/animations';
@@ -51,20 +52,29 @@ const Shop = () => {
                           filterParam === 'bestseller' ? 'Best Sellers' : 
                           'Shop All';
 
-  // Load products on mount
   useEffect(() => {
+    // Use requestAnimationFrame to prevent blocking the UI
     setIsLoading(true);
-    try {
-      ProductService.reloadProducts();
-      const products = ProductService.getAllProducts();
-      console.log('Loaded products in Shop:', products.length);
-      setAllProducts(products);
-    } catch (error) {
-      console.error('Error loading products:', error);
-      setAllProducts([]);
-    } finally {
-      setIsLoading(false);
-    }
+    const loadProducts = () => {
+      // Use setTimeout to allow initial render before loading
+      requestAnimationFrame(() => {
+        const products = ProductService.getAllProducts();
+        setAllProducts(products);
+        // Small delay to ensure smooth transition
+        requestAnimationFrame(() => {
+          setIsLoading(false);
+        });
+      });
+    };
+    
+    const unsubscribe = productStore.subscribe(() => {
+      loadProducts();
+    });
+    
+    // Load products immediately but with slight delay for smoother UX
+    loadProducts();
+    
+    return () => unsubscribe();
   }, []);
 
   // Filter and sort products
@@ -329,7 +339,9 @@ const Shop = () => {
               </div>
 
               {filteredProducts.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                <div 
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6"
+                >
                   {filteredProducts.map((product, index) => (
                     <ProductCard
                       key={product.id}

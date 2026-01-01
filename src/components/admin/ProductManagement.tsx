@@ -62,7 +62,9 @@ export const ProductManagement = () => {
   const [isCollectionManagerOpen, setIsCollectionManagerOpen] = useState(false);
 
   useEffect(() => {
-    loadData();
+    const stored = ProductService.getAllProducts();
+    setProducts(stored);
+    setCollections(ProductService.getAllCollections());
   }, []);
 
   useEffect(() => {
@@ -70,7 +72,8 @@ export const ProductManagement = () => {
   }, [products, searchQuery, selectedCategory, selectedCollection]);
 
   const loadData = () => {
-    setProducts(ProductService.getAllProducts());
+    const stored = ProductService.getAllProducts();
+    setProducts(stored);
     setCollections(ProductService.getAllCollections());
   };
 
@@ -96,38 +99,14 @@ export const ProductManagement = () => {
   const handleProductSave = () => {
     setIsProductFormOpen(false);
     setEditingProduct(null);
-    
-    const refreshProducts = () => {
-      ProductService.reloadProducts();
-      const updatedProducts = ProductService.getAllProducts();
-      console.log('Updated products after save:', updatedProducts.length);
-      setProducts(updatedProducts);
-      
-      let filtered = [...updatedProducts];
-      if (searchQuery) {
-        filtered = ProductService.searchProducts(searchQuery);
-      }
-      if (selectedCategory !== 'all') {
-        filtered = filtered.filter(p => p.category === selectedCategory);
-      }
-      if (selectedCollection !== 'all') {
-        filtered = filtered.filter(p => p.collection === selectedCollection);
-      }
-      setFilteredProducts(filtered);
-    };
-    
-    setTimeout(refreshProducts, 50);
-    setTimeout(refreshProducts, 200);
+    loadData();
   };
 
   const handleProductDelete = (productId: string) => {
     if (confirm('Are you sure you want to delete this product?')) {
-      const deleted = ProductService.deleteProduct(productId);
-      if (deleted) {
-        ProductService.reloadProducts();
-        loadData();
-        setSelectedProducts(prev => prev.filter(id => id !== productId));
-      }
+      ProductService.deleteProduct(productId);
+      loadData();
+      setSelectedProducts(prev => prev.filter(id => id !== productId));
     }
   };
 
@@ -141,7 +120,6 @@ export const ProductManagement = () => {
       case 'delete':
         if (confirm(`Delete ${selectedProducts.length} products?`)) {
           ProductService.bulkDelete(selectedProducts);
-          ProductService.reloadProducts();
           setSelectedProducts([]);
           loadData();
         }
@@ -202,18 +180,6 @@ export const ProductManagement = () => {
           <Button onClick={() => setIsProductFormOpen(true)}>
             <Plus className="h-4 w-4 mr-2" />
             Add Product
-          </Button>
-          <Button 
-            variant="outline" 
-            onClick={() => {
-              if (confirm('Clear all localStorage data? This will remove all products and collections. This action cannot be undone.')) {
-                ProductService.clearLocalStorage();
-                loadData();
-                alert('LocalStorage cleared successfully. Please refresh the page.');
-              }
-            }}
-          >
-            Clear Storage
           </Button>
         </div>
       </div>

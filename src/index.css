@@ -78,10 +78,11 @@
     --shadow-medium: 0 8px 30px -6px hsl(30 25% 35% / 0.12);
     --shadow-product: 0 12px 40px -8px hsl(30 25% 35% / 0.15);
 
-    /* Transitions */
+      /* Transitions - Optimized for smooth animations */
     --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
     --transition-smooth: 300ms cubic-bezier(0.4, 0, 0.2, 1);
     --transition-slow: 500ms cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-ultra-smooth: 400ms cubic-bezier(0.16, 1, 0.3, 1);
 
     /* Sidebar (keeping default structure) */
     --sidebar-background: 40 30% 98%;
@@ -222,6 +223,18 @@
   .touch-manipulation {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
+  }
+  
+  /* Performance optimizations for smooth animations */
+  .gpu-accelerated {
+    transform: translateZ(0);
+    will-change: transform;
+    backface-visibility: hidden;
+    perspective: 1000px;
+  }
+  
+  .smooth-transition {
+    transition: all var(--transition-ultra-smooth);
   }
   
   .container-padding {

@@ -1,13 +1,18 @@
 // Luxury fashion brand scroll animation variants inspired by YSL
 // These provide smooth, refined animations for premium feel
+// Optimized with smoother easing curves for better performance
+
+// Ultra-smooth easing curve for buttery animations
+const smoothEase = [0.16, 1, 0.3, 1] as [number, number, number, number]; // Custom cubic-bezier for ultra-smooth feel
+const fastEase = [0.4, 0, 0.2, 1] as [number, number, number, number]; // Faster but still smooth
 
 export const fadeInUp = {
   initial: { opacity: 0, y: 40 },
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, margin: '-100px' },
   transition: { 
-    duration: 0.8, 
-    ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number] // Custom cubic-bezier for luxury feel
+    duration: 0.6, 
+    ease: smoothEase
   }
 };
 
@@ -16,8 +21,8 @@ export const fadeInDown = {
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, margin: '-100px' },
   transition: { 
-    duration: 0.8, 
-    ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number]
+    duration: 0.6, 
+    ease: smoothEase
   }
 };
 
@@ -26,8 +31,8 @@ export const fadeInLeft = {
   whileInView: { opacity: 1, x: 0 },
   viewport: { once: true, margin: '-100px' },
   transition: { 
-    duration: 0.8, 
-    ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number]
+    duration: 0.6, 
+    ease: smoothEase
   }
 };
 
@@ -36,8 +41,8 @@ export const fadeInRight = {
   whileInView: { opacity: 1, x: 0 },
   viewport: { once: true, margin: '-100px' },
   transition: { 
-    duration: 0.8, 
-    ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number]
+    duration: 0.6, 
+    ease: smoothEase
   }
 };
 
@@ -46,8 +51,8 @@ export const scaleIn = {
   whileInView: { opacity: 1, scale: 1 },
   viewport: { once: true, margin: '-100px' },
   transition: { 
-    duration: 0.8, 
-    ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number]
+    duration: 0.5, 
+    ease: smoothEase
   }
 };
 
@@ -56,20 +61,20 @@ export const scaleInWithFade = {
   whileInView: { opacity: 1, scale: 1, y: 0 },
   viewport: { once: true, margin: '-100px' },
   transition: { 
-    duration: 0.9, 
-    ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number]
+    duration: 0.6, 
+    ease: smoothEase
   }
 };
 
-// Staggered grid item animation
+// Staggered grid item animation - optimized for faster appearance
 export const getStaggeredItem = (index: number) => ({
-  initial: { opacity: 0, y: 50, scale: 0.95 },
+  initial: { opacity: 0, y: 30, scale: 0.98 },
   whileInView: { opacity: 1, y: 0, scale: 1 },
-  viewport: { once: true, margin: '-100px' },
+  viewport: { once: true, margin: '-50px' },
   transition: { 
-    duration: 0.7, 
-    delay: index * 0.1,
-    ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number]
+    duration: 0.5, 
+    delay: Math.min(index * 0.03, 0.3), // Reduced delay, capped at 0.3s max
+    ease: fastEase
   }
 });
 
@@ -79,8 +84,8 @@ export const fadeIn = {
   whileInView: { opacity: 1 },
   viewport: { once: true, margin: '-100px' },
   transition: { 
-    duration: 1, 
-    ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number]
+    duration: 0.6, 
+    ease: smoothEase
   }
 };
 
@@ -90,8 +95,8 @@ export const parallaxFade = {
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, margin: '-150px' },
   transition: { 
-    duration: 1, 
-    ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number]
+    duration: 0.7, 
+    ease: smoothEase
   }
 };
 
@@ -101,8 +106,8 @@ export const textReveal = {
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, margin: '-50px' },
   transition: { 
-    duration: 0.8, 
-    ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number]
+    duration: 0.6, 
+    ease: smoothEase
   }
 };
 

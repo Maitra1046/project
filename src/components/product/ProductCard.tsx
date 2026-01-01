@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, memo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Heart } from 'lucide-react';
@@ -7,6 +7,7 @@ import { getStaggeredItem } from '@/lib/animations';
 import { formatCurrency } from '@/utils/currency';
 import { useWishlist } from '@/context/WishlistContext';
 import { useInViewportCenter } from '@/hooks/useIntersectionObserver';
+import { useImageLazyLoad } from '@/hooks/useImageLazyLoad';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { cn } from '@/lib/utils';
 
@@ -16,15 +17,27 @@ interface ProductCardProps {
   onAddToCart?: (product: Product) => void;
 }
 
-export const ProductCard = ({ product, index = 0, onAddToCart }: ProductCardProps) => {
+const ProductCardComponent = ({ product, index = 0, onAddToCart }: ProductCardProps) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isHovering, setIsHovering] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   
   // Mobile auto-slideshow functionality
-  const { elementRef, isIntersecting } = useInViewportCenter();
+  const { elementRef: centerRef, isIntersecting } = useInViewportCenter();
+  // Image lazy loading with early trigger
+  const { elementRef: imageLoadRef, shouldLoad: shouldLoadImages } = useImageLazyLoad();
   const isMobile = useIsMobile();
+  
+  // Callback ref to assign to both hooks
+  const setRefs = (node: HTMLDivElement | null) => {
+    if (centerRef) {
+      (centerRef as any).current = node;
+    }
+    if (imageLoadRef) {
+      (imageLoadRef as any).current = node;
+    }
+  };
 
   const isWishlisted = isInWishlist(product.id);
 
@@ -73,8 +86,9 @@ export const ProductCard = ({ product, index = 0, onAddToCart }: ProductCardProp
   return (
     <motion.div
       {...getStaggeredItem(index)}
-      ref={elementRef}
+      ref={setRefs}
       className="h-full flex flex-col"
+      style={{ willChange: 'transform, opacity' }}
     >
       <Link 
         to={`/product/${product.id}`}
@@ -84,18 +98,30 @@ export const ProductCard = ({ product, index = 0, onAddToCart }: ProductCardProp
       >
         <div 
           className="relative aspect-[3/4] overflow-hidden bg-cream mb-4 cursor-pointer"
+          style={{ willChange: 'contents' }}
         >
-          {displayImages.map((image, imgIndex) => (
-            <img
-              key={imgIndex}
-              src={image}
-              alt={`${product.name} - View ${imgIndex + 1}`}
-              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-in-out ${
-                imgIndex === currentImageIndex ? 'opacity-100' : 'opacity-0'
-              }`}
-              style={{ objectPosition: `center ${headPos}%` }}
-            />
-          ))}
+          {displayImages.map((image, imgIndex) => {
+            const isVisible = imgIndex === currentImageIndex;
+            // Load images when card is about to enter viewport (earlier trigger)
+            const shouldLoad = imgIndex === 0 || (shouldLoadImages && imgIndex <= currentImageIndex + 1);
+            
+            return (
+              <img
+                key={imgIndex}
+                src={shouldLoad ? image : undefined}
+                alt={`${product.name} - View ${imgIndex + 1}`}
+                loading={imgIndex === 0 ? "lazy" : "lazy"}
+                decoding="async"
+                className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                  isVisible && shouldLoad ? 'opacity-100' : 'opacity-0'
+                }`}
+                style={{ 
+                  objectPosition: `center ${headPos}%`,
+                  willChange: 'opacity'
+                }}
+              />
+            );
+          })}
 
           {/* Tags */}
           <div className="absolute top-3 left-3 flex flex-col gap-2">
@@ -133,7 +159,7 @@ export const ProductCard = ({ product, index = 0, onAddToCart }: ProductCardProp
               {displayImages.map((_, imgIndex) => (
                 <span
                   key={imgIndex}
-                  className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
+                  className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${
                     imgIndex === currentImageIndex
                       ? 'bg-foreground w-4'
                       : 'bg-foreground/40'
@@ -145,7 +171,7 @@ export const ProductCard = ({ product, index = 0, onAddToCart }: ProductCardProp
         </div>
 
         <div className="space-y-2 min-h-[80px] flex flex-col">
-          <h3 className="font-serif text-sm sm:text-base text-foreground group-hover:text-primary transition-colors break-words line-clamp-2">
+          <h3 className="font-serif text-sm sm:text-base text-foreground group-hover:text-primary transition-colors duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] break-words line-clamp-2">
             {product.name}
           </h3>
           <p className="text-xs sm:text-sm text-muted-foreground">
@@ -173,7 +199,7 @@ export const ProductCard = ({ product, index = 0, onAddToCart }: ProductCardProp
             e.stopPropagation();
             onAddToCart(product);
           }}
-          className="w-full mt-3 py-3 sm:py-2 px-4 bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 active:bg-primary/80 transition-colors touch-manipulation min-h-[44px]"
+          className="w-full mt-3 py-3 sm:py-2 px-4 bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 active:bg-primary/80 transition-colors duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] touch-manipulation min-h-[44px]"
         >
           Add to Cart
         </button>
@@ -181,3 +207,16 @@ export const ProductCard = ({ product, index = 0, onAddToCart }: ProductCardProp
     </motion.div>
   );
 };
+
+// Memoize component to prevent unnecessary re-renders
+export const ProductCard = memo(ProductCardComponent, (prevProps, nextProps) => {
+  // Return true if props are equal (skip re-render), false if different (re-render)
+  return (
+    prevProps.product.id === nextProps.product.id &&
+    prevProps.product.name === nextProps.product.name &&
+    prevProps.product.price === nextProps.product.price &&
+    prevProps.product.images === nextProps.product.images &&
+    prevProps.index === nextProps.index &&
+    prevProps.onAddToCart === nextProps.onAddToCart
+  );
+});
